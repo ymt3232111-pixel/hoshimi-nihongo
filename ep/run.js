@@ -6,6 +6,8 @@ let gk=[];try{gk=JSON.parse(localStorage.getItem('kj')||'[]')}catch{}
 const BASE=['水','車','木','猫','手紙','魚','食べます','飲みます','行きます','食べました','飲みました','行きました','見ました','犯人','下','白い','友だち','パン','プリン','モチ','ユキ','ダイ'];
 S.known=1;S.kj=[...new Set([...(S.kj||[]),...gk,...BASE])];
 for(const [k,c] of Object.entries(CAST))WHO[k]={name:c.n,el:()=>k==='c'&&!$('#shelf').hasAttribute('hidden')?$('#mochi3'):$('#'+c.id)};
+// 全日文關卡（jp:1）：日文說明也要標讀音
+const text=t=>{const p=(D.jp&&/[ぁ-んァ-ヶ]/.test(t)?ja:mk)('p',{textContent:t});panel.append(p);return p};
 const face1=(k,e)=>{const x=$('#'+CAST[k]?.id);if(x)x.dataset.e=e};
 const scene=o=>{$('#ep').innerHTML=sceneSVG(o);for(const [k,e] of Object.entries(o.mood||{}))face1(k,e)};
 const want=(k,v)=>window.__want={k,v,n:(window.__want?.n||0)+1};
@@ -66,11 +68,11 @@ const reset=n=>{fview=null;hush();onTap=null;hunt(false);show('#shelf',false);sh
 async function cover(){clear();panel.append(mk('p',{className:'no',textContent:`第 ${D.n} 關`}),mk('h1',{textContent:D.t}));D.intro.forEach(text);
  if(S.at>0&&S.at<=SC.length){const a=mk('button',{className:'go',textContent:'從上次的地方繼續',id:'cont'}),b=mk('button',{className:'t',textContent:'從頭開始'});panel.append(a,mk('div',{className:'row'},b));const r=run,x=await guard(r,Promise.race([click(a),click(b)]));ctx();return go(x===a?S.at:1)}
  await next(D.go||'開始');ctx();go(1)}
-async function runScene(n){const r=run;if(D.jp)panel.lang='ja';for(const [k,...a] of SC[n-1].steps){await guard(r,Promise.resolve(DO[k](...a)));if(r!==run)return never}n<SC.length?go(n+1):replay()}
+async function runScene(n){const r=run;for(const [k,...a] of SC[n-1].steps){await guard(r,Promise.resolve(DO[k](...a)));if(r!==run)return never}n<SC.length?go(n+1):replay()}
 async function replay(){const r=run;clear();panel.append(mk('h2',{textContent:'重播這一關'}));text('先聽聲音，文字晚一點出現。沒跟上的句子，點它就會出現每個詞的意思。');await next('開始播放');clear();panel.append(mk('h2',{textContent:'重播這一關'}));const box=mk('div',{className:'list'}),miss=new Set();panel.append(box);
  for(const x of D.story){const id=P(x),t=ja('b',{textContent:'……'}),b=mk('button',{},t,mk('span',{textContent:WHO[L[id][0]].name}));let open=false;b.onclick=()=>{miss.has(id)?miss.delete(id):miss.add(id);b.classList.toggle('on',miss.has(id));const w=b.querySelector('.words');if(w)w.remove();else if(open)b.append(words(id))};box.append(b);b.scrollIntoView({block:'nearest'});await guard(r,play(id));t.textContent=jpOf(id);open=true;if(miss.has(id))b.append(words(id));await wait(350)}
  await next('完成');S.far=6;save();try{localStorage.setItem('kj',JSON.stringify([...new Set([...gk,...S.kj])]))}catch{}end(miss)}
-function end(miss=new Set()){run++;panel.removeAttribute('lang');S.at=0;save();nav();reset(SC.length);clear();panel.append(mk('h1',{textContent:'完成'}));D.end.forEach(text);
+function end(miss=new Set()){run++;S.at=0;save();nav();reset(SC.length);clear();panel.append(mk('h1',{textContent:'完成'}));D.end.forEach(text);
  panel.append(mk('h2',{textContent:'這一關的句型'}),mk('div',{className:'tip',innerHTML:D.recap}));
  const again=[...new Set([...miss,...S.peek])].filter(i=>L[i]);if(again.length){const d=mk('div',{className:'list'});again.forEach(id=>{const b=mk('button',{},ja('b',{textContent:jpOf(id)}),mk('span',{textContent:L[id][2]}));b.onclick=()=>play(id);d.append(b)});panel.append(mk('h2',{textContent:'再聽一次這幾句'}),d)}
  if(D.chat)chat();
