@@ -17,7 +17,7 @@ async function s1(){await say('y_konbanwa',{pre:'門外是ユキ，模樣很興�
  clear();text('她塞給你一張小鎮地圖。上面全是漢字，意思你都看得懂，但是日文怎麼唸？點地圖上圈起來的地方。');stage.classList.add('seek');const got=new Set();
  while(got.size<5){if(got.size){clear();text(`還有 ${5-got.size} 個，點地圖上圈起來的地方。`)}const o=await tapObj();if(!SK[o]||got.has(o))continue;const [k,y]=SK[o];clear();panel.append(ja('div',{id:'jp',className:'raw',textContent:k}));text('你學過這個詞。怎麼唸？');
   const pool=['みず','くるま','き','ねこ','てがみ','かさ','はこ'].filter(x=>x!==y).sort(()=>Math.random()-.5).slice(0,2);const v=await pick([y,...pool].sort(()=>Math.random()-.5).map(x=>[x,x]));
-  got.add(o);$(`[data-o=${o}]`).classList.add('got');show(`#sg-${o} .rd`);clear();panel.append(ja('div',{id:'jp',textContent:k}));if(v===y)FX.star();else forget(y);text(v===y?`對，「${y}」。`:`是「${y}」。先幫你收進忘記的詞。`);if(o==='tegami')text('小心，「手紙」是信。衛生紙在日文裡是另一個詞。');play('r_'+o);await next(got.size<5?'下一個':'都認得了')}
+  got.add(o);$(`[data-o=${o}]`).classList.add('got');show(`#sg-${o} .rd`);clear();panel.append(ja('div',{id:'jp',textContent:k}));if(v===y)FX.star();text(v===y?`對，「${y}」。`:`是「${y}」。`);if(o==='tegami')text('小心，「手紙」是信。衛生紙在日文裡是另一個詞。');play('r_'+o);await next(got.size<5?'下一個':'都認得了')}
  stage.classList.remove('seek');learn(['水','車','木','猫','手紙']);
  await tip('漢字的意思你早就會了，日文要學的是<b>聲音</b>。<br>新的漢字上面會標平假名；學過的漢字不標，忘了就點它一下。');
  await say('y_ikimashou',{pre:'ユキ指著地圖右上角的紅色鳥居。'});await say('c_mo',{pre:'你的背包動了一下。モチ早就躲在裡面，小聲說：',post:'ユキ還不知道它會說話，先別讓她發現。'});go(2)}

@@ -30,7 +30,7 @@ const cur=st.findIndex(s=>(s.far||0)<6);
 const card=(href,t,s,c)=>{const a=Object.assign(document.createElement('a'),{href,className:'c '+c}),b=document.createElement('b'),p=document.createElement('span');b.textContent=t;p.textContent=s;a.append(b,p);document.querySelector('#list').append(a)};
 LESSONS.forEach(([h,,t,s],i)=>card(h,t,(st[i].far||0)>=6?'完成了，可以再玩':st[i].at?`上次玩到第 ${st[i].at} 段，接著玩`:s,i===cur?'now':''));
 card('map/index.html','進度表','到 N2 的每一關，看看自己走到哪裡','w');
-card('lesson2/index.html#wasure','忘記的詞',w.length?`架上有 ${w.length} 個詞，今天可以找回 ${due} 個`:'上課時點開中文的詞，會自動收到這裡','w');
+card('lesson2/index.html#wasure','忘記的詞',w.length?`架上有 ${w.length} 個詞，今天可以找回 ${due} 個`:'上課時把詞點兩下，就會收到這裡','w');
 card('anime/index.html','看動畫','看 5 分鐘原音，聽到學過的詞就按','w');
 card('clips/index.html','我的片段','放自己的截圖或影片，只存在這支手機','w');
 document.querySelector('#hi').textContent=cur===0&&!st[0].at?'星見町的雨夜，只有一家店亮著燈。':cur<0?(due?'今天先把忘記的詞找回來吧。':'都玩完了，下一集準備中。'):'モチ在等你。';

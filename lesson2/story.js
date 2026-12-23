@@ -11,8 +11,8 @@ function reset(n){fview=null;show('#shelf',false);hush();onTap=null;hunt(false);
 const bigWord=(jp,zh)=>panel.append(ja('div',{id:'jp',textContent:jp}),mk('div',{id:'zh',textContent:zh}));
 
 // 依線索找位置。點錯的地方會告訴你那裡叫什麼。
-const addable=w=>{const b=ja('b',{textContent:w.replace(/[、。！？]/g,''),title:'點一下，收進忘記的詞'});b.onclick=e=>{e.stopPropagation();forget(w)};return b};
-const words=id=>mk('p',{className:'words'},mk('small',{textContent:'忘了哪個詞，點它就收進「忘記的詞」。'}),...L[id][1].flatMap(([w,g],i)=>[...(i?['　']:[]),addable(w),' '+g]));
+const addable=w=>{const b=ja('b',{textContent:w.replace(/[、。！？]/g,''),title:'點兩下，收進忘記的詞'});tap2(b,null,()=>forget(w));return b};
+const words=id=>mk('p',{className:'words'},mk('small',{textContent:'忘了哪個詞，點它兩下就收進「忘記的詞」。'}),...L[id][1].flatMap(([w,g],i)=>[...(i?['　']:[]),addable(w),' '+g]));
 async function search(want,id,intro,live){hunt(true);clear();intro();const hb=mk('button',{className:'t',textContent:'想不起來，給我中文提示'}),hr=mk('div',{className:'row'},hb);hb.onclick=()=>hr.replaceWith(words(id));panel.append(hr);const info=mk('div',{});panel.append(info);
  for(;;){const k=await tapObj();if(!Z[k])continue;if(k===want){hunt(false);FX.star();return}
   const [a,b,zh]=Z[k];info.replaceChildren(ja('div',{id:'jp',textContent:a+b}),mk('p',{textContent:`你看的是${zh}。這裡沒有。`}));info.scrollIntoView({block:'nearest'});

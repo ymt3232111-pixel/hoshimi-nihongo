@@ -51,6 +51,8 @@ const jpOf=id=>L[id][1].map(w=>w[0]).join('');
 
 // ---- 忘記的詞：和第二課的專區共用同一份紀錄 ----
 const KNOWN=['おにぎり','みず','かさ','ねこ','にくまん','これ','なに','ください','ひとつ','ふたつ','だいじょうぶ','ありがとう','なまえ','よろしく','ちがう','おいしい','どうぞ','あした'];
+// 連點兩下（0.45 秒內）才算 two；第一下照常執行 one
+const tap2=(b,one,two)=>{let t=0;b.style.touchAction='manipulation';b.onclick=e=>{e.stopPropagation();const n=Date.now();if(n-t<450){t=0;two()}else{t=n;one?.()}}};
 const forget=t=>{const w=KNOWN.find(k=>t.startsWith(k));if(!w)return;try{const F=JSON.parse(localStorage.getItem('wasure')||'{}');if(F[w]&&!F[w].x&&!F[w].st)return;F[w]={st:0,due:0,x:0,t:Date.now()};localStorage.setItem('wasure',JSON.stringify(F))}catch{}};
 
 // ---- 存檔 ----
@@ -91,7 +93,7 @@ const text=t=>{const p=mk('p',{textContent:t});panel.append(p);return p};
 function line(id,o={}){const [k,ws,zh]=L[id];
  panel.append(mk('div',{id:'who',className:k,textContent:o.who||NAME[k],lang:'ja'}));
  const j=ja('div',{id:'jp'});
- ws.forEach(([w,g])=>{const b=ja('button',{className:'w',textContent:w,title:'點一下看意思'});b.onclick=()=>{if(b.querySelector('small')){b.querySelector('small').remove()}else{b.append(mk('small',{textContent:g,lang:'zh-Hant'}));forget(w)}};j.append(b)});
+ ws.forEach(([w,g])=>{const b=ja('button',{className:'w',textContent:w,title:'點一下看意思，點兩下收進忘記的詞'});const gloss=()=>mk('small',{textContent:g,lang:'zh-Hant'});tap2(b,()=>{const s=b.querySelector('small');s?s.remove():b.append(gloss())},()=>{if(!b.querySelector('small'))b.append(gloss());b.querySelector('small').textContent=g+(KNOWN.some(k=>w.startsWith(k))?'（已收進忘記的詞）':'（這個詞不能收）');forget(w)});j.append(b)});
  panel.append(j);
  const z=mk('div',{id:'zh',textContent:zh,hidden:true}),row=mk('div',{className:'row'});
  const B=(t,f)=>{const b=mk('button',{className:'t',textContent:t});b.onclick=f;row.append(b);return b};

@@ -9,7 +9,9 @@ const AU={}; let cur=null, ac=null, rainG=null;
 const audio=n=>AU[n]??=Object.assign(new Audio(CLIPS[n]),{preload:'auto'});
 const speaker=k=>WHO[k]?.el?.()||null;
 function hush(){if(cur){cur.pause();cur.fin?.();cur=null}}
-function play(id,rate=1){hush();const a=audio(id),m=speaker(L[id]?.[0]);a.currentTime=0;a.playbackRate=rate;a.preservesPitch=true;cur=a;
+// 新關卡的語音分開放，用到才載入
+const loadA={};const bundle=id=>{const n=/^e(\d+)_/.exec(id)?.[1];if(!n||CLIPS[id])return null;return loadA[n]??=new Promise(ok=>{const s=document.createElement('script');s.src=`../ep/${n.padStart(3,'0')}a.js?v=${(window.EPV||{})[n]||1}`;s.onload=s.onerror=ok;document.body.append(s)})};
+function play(id,rate=1){hush();const b=bundle(id);if(b&&!CLIPS[id]&&!b.done)return b.then(()=>{b.done=1;return play(id,rate)});const a=audio(id),m=speaker(L[id]?.[0]);a.currentTime=0;a.playbackRate=rate;a.preservesPitch=true;cur=a;
  return new Promise(r=>{let done=0;const t=setTimeout(()=>a.fin?.(),7000);a.fin=()=>{if(done++)return;clearTimeout(t);m?.classList.remove('talk');r()};a.onended=()=>a.fin();a.onerror=()=>a.fin();m?.classList.add('talk');a.play().catch(()=>setTimeout(()=>a.fin(),900))})}
 function ctx(){try{ac??=new(window.AudioContext||webkitAudioContext)();ac.resume()}catch{}return ac}
 function tone(f,t=0,d=.4,type='sine',v=.12,to){const c=ctx();if(!c)return;const o=c.createOscillator(),g=c.createGain(),s=c.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);if(to)o.frequency.exponentialRampToValueAtTime(to,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0001,s+d);o.connect(g).connect(c.destination);o.start(s);o.stop(s+d)}
@@ -39,10 +41,12 @@ const next=(t='繼續')=>{const r=run,b=mk('button',{className:'go',textContent:
 const wait=ms=>guard(run,new Promise(r=>setTimeout(r,ms)));
 const text=t=>{const p=mk('p',{textContent:t});panel.append(p);return p};
 
+// 連點兩下（0.45 秒內）才算 two；第一下照常執行 one
+const tap2=(b,one,two)=>{let t=0;b.style.touchAction='manipulation';b.onclick=e=>{e.stopPropagation();const n=Date.now();if(n-t<450){t=0;two()}else{t=n;one?.()}}};
 function line(id,o={}){const [k,ws,zh]=L[id];
  panel.append(mk('div',{id:'who',className:k,textContent:o.who||WHO[k].name,lang:'ja'}));
  const j=ja('div',{id:'jp'});
- ws.forEach(([w,g])=>{const b=ja('button',{className:'w',textContent:w,title:'點一下看意思'});b.onclick=()=>{if(b.querySelector('small')){b.querySelector('small').remove()}else{b.append(mk('small',{textContent:g,lang:'zh-Hant'}));forget(w)}};j.append(b)});
+ ws.forEach(([w,g])=>{const b=ja('button',{className:'w',textContent:w,title:'點一下看意思，點兩下收進忘記的詞'});const gloss=()=>mk('small',{textContent:g,lang:'zh-Hant'});tap2(b,()=>{const s=b.querySelector('small');s?s.remove():b.append(gloss())},()=>{if(!b.querySelector('small'))b.append(gloss());forget(w)});j.append(b)});
  panel.append(j);
  const z=mk('div',{id:'zh',textContent:zh,hidden:true}),row=mk('div',{className:'row'});
  const B=(t,f)=>{const b=mk('button',{className:'t',textContent:t});b.onclick=f;row.append(b);return b};
@@ -68,7 +72,7 @@ async function compose(chips,answer,btn='說出口'){const r=run,q=answer.join('
  chips.forEach(c=>{const b=ja('button',{className:'chip',textContent:c});b.onclick=()=>{picked.push(c);FX.pop();draw()};b.dataset.v=c;b.append(mk('small',{className:'zhw',textContent:GLOSS[c]||'',lang:'zh-Hant',hidden:true}));bag.append(b)});
  const hb=mk('button',{className:'t'}),order=mk('p',{hidden:true}),mine=hint;
  const hints=()=>{bag.querySelectorAll('.zhw').forEach(e=>e.hidden=mine.lv<1);order.hidden=mine.lv<2;order.textContent='順序：'+answer.map(w=>GLOSS[w]).join(' → ');hb.textContent=['想不起來，給我中文提示','還是不會，告訴我順序','直接告訴我下一個詞'][mine.lv]||'';hb.hidden=mine.lv>2;bag.childNodes.forEach(b=>b.classList.toggle('tipped',mine.lv>2&&answer.slice(0,picked.length).join()===picked.join()&&b.dataset.v===answer[picked.length]))};
- hb.onclick=()=>{mine.lv++;if(mine.lv===2)answer.forEach(forget);hints()};const timer=setTimeout(()=>{if(mine.lv<1){mine.lv=1;hints()}},20000);
+ hb.onclick=()=>{mine.lv++;hints()};const timer=setTimeout(()=>{if(mine.lv<1){mine.lv=1;hints()}},20000);
  panel.append(slot,bag,order,mk('div',{className:'row'},hb),go);draw();await guard(r,click(go));clearTimeout(timer);return picked.join(' ')}
 
 // ---- 開口說：先聽，再說；能錄音就錄下來比較 ----

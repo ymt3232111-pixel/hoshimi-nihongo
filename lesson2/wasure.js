@@ -15,7 +15,7 @@ const day=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);re
 const wordOf=t=>Object.values(DICT).map(d=>[d.k||d.jp,d.jp]).concat(Object.values(DICT).map(d=>[d.jp,d.jp]),typeof KANJI==='undefined'?[]:Object.entries(KANJI).filter(([,y])=>DICT[y])).filter(([f])=>t.startsWith(f)).sort((a,b)=>b[0].length-a[0].length)[0]?.[1];
 let ft;const toast=t=>{let e=$('#toast');if(!e){e=mk('div',{id:'toast'});e.setAttribute('role','status');document.body.append(e)}e.textContent=t;e.className='on';clearTimeout(ft);ft=setTimeout(()=>e.className='',2200)};
 // 收進專區。已經在裡面的詞，退回第一關重來。
-function forget(t){const w=wordOf(t);if(!w)return;const inn=F[w]&&!F[w].x&&F[w].st<3;if(inn&&F[w].st===0)return;fset(w,{st:0,due:0,x:0});toast(`「${w}」收進忘記的詞了`)}
+function forget(t){const w=wordOf(t);if(!w)return toast('這個詞不能收進去');const inn=F[w]&&!F[w].x&&F[w].st<3;if(inn&&F[w].st===0)return toast(`「${w}」已經在架子上了`);fset(w,{st:0,due:0,x:0});toast(`「${w}」收進忘記的詞了`)}
 // 跨裝置保存；讀不到時只用這台的紀錄
 (async()=>{try{fdb=await window.claude?.use?.('db')||null}catch{}if(!fdb)return;
  let first=true;fdb.collection(FCOL).onSnapshot(s=>{let ch=false;const seen=new Set();s.docs.forEach(d=>{const v=d.data(),id=v.jp;if(!DICT[id])return;seen.add(id);if(!F[id]||(v.t||0)>F[id].t){F[id]={st:v.st|0,due:+v.due||0,x:v.x?1:0,t:+v.t||0};ch=true}else if(first&&!s.metadata?.fromCache&&F[id].t>(v.t||0))fpush(id)});
@@ -36,7 +36,7 @@ const blank=w=>{const j=jpOf(DICT[w].ex);return j.replace(DICT[w].k||w,'＿'.rep
 function openWasure(){run++;hush();onTap=null;stage.classList.remove('hunt','seek');document.querySelectorAll('#stage > svg').forEach(e=>e.toggleAttribute('hidden',e.id!=='shelf'));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('now',b.id==='wz'));home()}
 function home(){run++;hush();fview=home;const l=flist(),due=l.filter(w=>F[w].due<=Date.now()),bk=fback();$('#mochi3').dataset.e='joy';drawShelf();clear();
  panel.append(mk('h1',{textContent:'忘記的詞'}));
- if(!l.length)text(bk.length?'架子空了，忘記的詞都找回來了。想再練哪個，從下面挑。':'這裡是モチ的失物招領處。上課時點開意思的詞會自動送來這裡，你也可以從下面自己挑。');
+ if(!l.length)text(bk.length?'架子空了，忘記的詞都找回來了。想再練哪個，從下面挑。':'這裡是モチ的失物招領處。上課時把詞點兩下，就會送來這裡，你也可以從下面自己挑。');
  else{text(due.length?`モチ幫你保管了 ${l.length} 個詞。今天可以找回 ${Math.min(6,due.length)} 個。`:`モチ幫你保管了 ${l.length} 個詞。今天的都練過了，隔一天再想起來，才記得久。`);
   const b=mk('button',{className:'go',textContent:due.length?'開始找回':'還是想再練一次'});b.onclick=()=>practice((due.length?due:l).slice(0,6));panel.append(b);
   const d=mk('div',{className:'list'});l.forEach(w=>{const e=mk('button',{},ja('b',{textContent:w}),mk('span',{textContent:`${DICT[w].zh}　${dots(w)}`}));e.onclick=()=>detail(w);d.append(e)});panel.append(d)}

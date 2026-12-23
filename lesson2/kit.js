@@ -1,7 +1,7 @@
 // 第三課起共用的小工具：表情、漢字學會標記、提示、猜規則、日文輸入法
 const mood=(id,e)=>$(id).dataset.e=e, hunt=on=>stage.classList.toggle('hunt',on);
 const learn=ks=>{S.kj=[...new Set([...S.kj,...ks])];save()};
-const words=id=>mk('p',{className:'words'},mk('small',{textContent:'忘了哪個詞，點它就收進「忘記的詞」。'}),...L[id][1].flatMap(([w,g],i)=>{const b=ja('b',{textContent:w.replace(/[、。！？]/g,'')});b.onclick=e=>{e.stopPropagation();forget(w)};return[...(i?['　']:[]),b,' '+g]}));
+const words=id=>mk('p',{className:'words'},mk('small',{textContent:'忘了哪個詞，點它兩下就收進「忘記的詞」。'}),...L[id][1].flatMap(([w,g],i)=>{const b=ja('b',{textContent:w.replace(/[、。！？]/g,'')});tap2(b,null,()=>forget(w));return[...(i?['　']:[]),b,' '+g]}));
 const zhHint=id=>{const b=mk('button',{className:'t',textContent:'想不起來，給我中文提示'}),r=mk('div',{className:'row'},b);b.onclick=()=>r.replaceWith(words(id));return r};
 const heard=id=>{const row=mk('div',{className:'row'}),B=(t,f)=>{const b=mk('button',{className:'t',textContent:t});b.onclick=f;row.append(b);return b};B('再聽一次',()=>play(id));B('慢慢說',()=>play(id,.65));const c=B('給我看文字',()=>{c.remove();row.after(ja('div',{className:'note',textContent:jpOf(id)}))});return row};
 // 猜規則：先自己想，再確認
