@@ -14,6 +14,9 @@ const note=t=>panel.append(ja('div',{className:'note',textContent:t}));
 async function choose(head,opts,retry){for(;;){clear();head();want('pick',opts[0]);const v=await pick(mix(opts.map((o,i)=>[i,o])));if(!v){FX.star();return}clear();text(retry||NO);await next('再試一次')}}
 // 平假名、片假名、全形數字、空格和標點都當成一樣
 const norm=t=>t.normalize('NFKC').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\s、。！？!?.,・「」]/g,'');
+// 沒有日文鍵盤的人
+const kbHelp=()=>{const d=mk('details',{},mk('summary',{textContent:'鍵盤沒有日文或麥克風？'}));['iPhone 設定 → 一般 → 鍵盤 → 鍵盤 → 新增鍵盤 → 日文 → 假名。','同一頁往下，打開「啟用聽寫」。','回到這裡，按住地球選日文，再按麥克風。鍵盤是哪國語言，它就聽哪國話。'].forEach(t=>d.append(mk('p',{textContent:t})));return d};
+const KB='按鍵盤上的地球切到日文，再按麥克風，說完按「說出口」。';
 const DO={
  s:(id,pre,post,go)=>say(P(id),{pre,post,go}),n:(t,go)=>nar(t,go),t:h=>tip(h),
  async h(q,id,opts,retry){const i=P(id);await choose(()=>{text(q);panel.append(heard(i),zhHint(i));play(i)},opts,retry||'不是喔，再聽一次。')},
@@ -31,13 +34,22 @@ const DO={
  // 開口說：v(情境, [[說法, 反應（台詞編號或中文）, 是否過關]], 示範台詞)。聽不懂就請你換個說法，卡住也走得下去
  async v(q,rs,id,after){const r=run,i=P(id),SR=window.SpeechRecognition||window.webkitSpeechRecognition;let miss=0;want('talk',jpOf(i).replace(/\s/g,''));
   for(;;){clear();text(q);const st=mk('p',{className:'heard'}),row=mk('div',{className:'row'}),f=mk('form',{className:'row raw'}),inp=mk('input',{type:'text',lang:'ja',placeholder:'說或打日文',autocomplete:'off'}),sb=mk('button',{className:'t',textContent:'說出口'}),mic=mk('button',{className:'go',id:'mic',textContent:'開口說'});let rec=null;f.append(inp,sb);
-   const said=await guard(r,new Promise(ok=>{f.onsubmit=e=>{e.preventDefault();if(inp.value.trim())ok([inp.value])};
+   const help=kbHelp();const said=await guard(r,new Promise(ok=>{f.onsubmit=e=>{e.preventDefault();if(inp.value.trim())ok([inp.value])};
     const type=t=>{f.hidden=false;if(t)st.textContent=t};
-    if(SR&&!window.__nosr){panel.append(mic);f.hidden=true;const k=mk('button',{className:'t',textContent:'改用鍵盤'});k.onclick=()=>{type();inp.focus()};row.append(k);
+    if(SR&&!window.__nosr){panel.append(mic);f.hidden=true;const k=mk('button',{className:'t',textContent:'改用鍵盤'});k.onclick=()=>{type('點下面的欄位，'+KB);inp.focus()};row.append(k);
      if(!S.srNote){st.textContent='辨識由手機的瀏覽器處理，你的聲音可能會送到 Google 或 Apple。app 自己不會存。'}
-     mic.onclick=()=>{if(rec){rec.stop();return}hush();S.srNote=1;save();try{rec=new SR();rec.lang='ja-JP';rec.maxAlternatives=5;rec.interimResults=false;let got=0;mic.textContent='在聽，說完點一下';st.textContent='';const off=()=>{rec=null;mic.textContent='再說一次'};
-       rec.onresult=e=>{got=1;ok([...e.results[0]].map(x=>x.transcript))};rec.onerror=e=>{got=1;off();type(e.error==='no-speech'?'沒聽到聲音。靠近一點再說一次，或用鍵盤。':e.error==='network'?'現在沒有網路，語音辨識用不了。先用鍵盤說。':'這支手機現在不能直接辨識。點下面的欄位，用鍵盤上的麥克風說，或打字。')};rec.onend=()=>{if(!got)type('沒聽清楚。再說一次，或用鍵盤。');off()};rec.start()}catch{rec=null;mic.textContent='開口說';type('這支手機現在不能直接辨識。點下面的欄位，用鍵盤上的麥克風說，或打字。')}}}
-    panel.append(st,f,zhHint(i),row);const m=mk('button',{className:'t',textContent:'聽示範'});m.onclick=()=>{rec?.abort();play(i)};row.append(m);
+     // iPhone 常常只給「暫時結果」、從不說「講完了」，所以自己判斷：停頓 1.6 秒就當作說完
+     mic.onclick=()=>{if(rec){rec.done();return}hush();S.srNote=1;save();let heard=[],t1,t2,fin=0;const bad=(m,c)=>{if(fin)return;fin=1;clearTimeout(t1);clearTimeout(t2);try{x?.abort()}catch{}rec=null;mic.textContent='再試一次麥克風';mic.className='t';localStorage.setItem('kb','1');type(m+(c?`（${c}）`:''))},
+      x=new SR();x.lang='ja-JP';x.maxAlternatives=5;x.interimResults=true;x.continuous=false;
+      const done=()=>{if(fin)return;if(!heard.length)return bad('沒聽到聲音。改用鍵盤說，一定可以：'+KB,'no-result');fin=1;clearTimeout(t1);clearTimeout(t2);try{x.stop()}catch{}rec=null;localStorage.removeItem('kb');ok(heard)};
+      rec={done,abort(){fin=1;clearTimeout(t1);clearTimeout(t2);try{x.abort()}catch{}}};
+      mic.textContent='在聽，說完點一下';st.textContent='';
+      x.onresult=e=>{const R=[...e.results],one=R.map(r=>r[0].transcript).join('');if(one.trim()){heard=R.length===1?[...R[0]].map(a=>a.transcript):[one];st.textContent=one;clearTimeout(t1);clearTimeout(t2);t1=setTimeout(done,1600)}if(R.length&&R.at(-1).isFinal&&one.trim())done()};
+      x.onerror=e=>{if(heard.length)return done();bad(e.error==='network'?'現在沒有網路，辨識用不了。改用鍵盤說：'+KB:e.error==='no-speech'?'沒聽到聲音。改用鍵盤說，一定可以：'+KB:'這支手機不讓 app 直接辨識。改用鍵盤說，一樣用嘴巴：'+KB,e.error)};
+      x.onend=()=>done();t2=setTimeout(done,9000);
+      try{x.start()}catch(e){bad('麥克風打不開。改用鍵盤說：'+KB,e.name)}};
+     if(localStorage.getItem('kb')){mic.className='t';mic.textContent='再試一次麥克風';type('點下面的欄位，'+KB)}}else type('點下面的欄位，'+KB);
+    panel.append(st,f,zhHint(i),row,help);const m=mk('button',{className:'t',textContent:'聽示範'});m.onclick=()=>{if(rec){rec.abort();rec=null;mic.textContent='開口說'}play(i)};row.append(m);
     if(miss>1){const s=mk('button',{className:'t',textContent:'跟著示範說一次就好'});s.onclick=()=>ok(null);row.append(s)}}));
    if(!said){await speak(i);break}
    const n=said.map(norm),hit=rs.find(([x,,g])=>g&&n.some(t=>new RegExp(x).test(t)))||rs.find(([x])=>n.some(t=>new RegExp(x).test(t)));

@@ -14,5 +14,5 @@ async function ime(yomi,right,cands,why){const r=run;clear();text(why);const box
  await guard(r,new Promise(ok=>{const hit=c=>{if(s.length>=yomi.length)return;if(c===yomi[s.length]){FX.pop();s+=c;box.firstChild.textContent=s+'｜';msg.textContent='';if(s===yomi)ok()}else msg.textContent=`「${c}」不是下一個音。`};
   rnd(new Set([...yomi,...rnd(KP.filter(c=>!yomi.includes(c))).slice(0,6)])).forEach(c=>{const b=mk('button',{className:'chip tile',textContent:c});b.onclick=()=>hit(c);keys.append(b)});
   hb.onclick=()=>{const b=[...keys.children].find(b=>b.textContent===yomi[s.length]);b.classList.add('tipped');setTimeout(()=>b.classList.remove('tipped'),1500)}}));
- keys.remove();hb.remove();msg.textContent='同一個讀音有好幾種漢字，選對的那個。';const row=mk('div',{className:'cand raw',lang:'ja'});panel.append(row);
- await guard(r,new Promise(ok=>rnd(cands).forEach(([k,z])=>{const b=mk('button',{className:'chip',textContent:k});b.onclick=()=>{if(k===right){FX.star();ok()}else{msg.textContent=`「${k}」是${z}，雖然唸法一樣。`;b.disabled=true}};row.append(b)})));box.firstChild.textContent=right;row.remove();msg.textContent='';}
+ keys.remove();hb.remove();msg.textContent='選對的漢字。';const row=mk('div',{className:'cand raw',lang:'ja'});panel.append(row);
+ await guard(r,new Promise(ok=>rnd(cands).forEach(([k,z])=>{const b=mk('button',{className:'chip',textContent:k});b.onclick=()=>{if(k===right){FX.star();ok()}else{msg.textContent=`「${k}」是${z}。`;b.disabled=true}};row.append(b)})));box.firstChild.textContent=right;row.remove();msg.textContent='';}

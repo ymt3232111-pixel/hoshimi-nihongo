@@ -1,5 +1,5 @@
 // 離線功能。每次更新課程要改 V，手機才會拿到新版。
-const V='v8';
+const V='v9';
 const FILES=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',
  ...['index.html','scene.js','lesson.js','audio.js'].map(f=>'lesson1/'+f),
  ...['index.html','scene.js','lines.js','engine.js','words.js','wasure.js','kit.js','story.js','audio.js'].map(f=>'lesson2/'+f),
