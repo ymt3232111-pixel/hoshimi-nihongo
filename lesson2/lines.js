@@ -1,5 +1,5 @@
 // 第二課台詞與角色
-const SAVE='kakurenbo';
+var SAVE=window.LESSON||'kakurenbo';
 let S={at:0,far:0,known:0,ink:'',ink2:'',peek:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem(SAVE)||'{}'))}catch{}
 const KANA={カメラ:'かめら',テレビ:'てれび',ベッド:'べっど',ベンチ:'べんち',パン:'ぱん',モチ:'もち',ユキ:'ゆき'};

@@ -18,8 +18,13 @@ function rain(v){const c=ctx();if(!c)return;if(!rainG){const b=c.createBuffer(1,
 
 // ---- 片假名上面自動標平假名；學過的詞先藏起來，點一下才出現 ----
 const KRE=new RegExp('('+Object.keys(KANA).join('|')+')');
-const ruby=()=>{const w=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT),hit=[];while(w.nextNode()){const n=w.currentNode;if(KRE.test(n.data)&&!n.parentElement.closest('ruby,.raw'))hit.push(n)}
- hit.forEach(n=>n.replaceWith(...n.data.split(KRE).filter(Boolean).map(t=>{if(!KANA[t])return t;const e=mk('ruby',{lang:'ja'}),rt=mk('rt',{textContent:KANA[t]});if(S.known&&LEARN.includes(t))e.className='dim';e.append(t,rt);return e})))};
+// 漢字只在日文裡標讀音（中文說明裡的漢字不標）
+const KJ=typeof KANJI==='undefined'?{}:KANJI, READ_OF={...KJ,...KANA};
+const KJRE=new RegExp('('+[...Object.keys(KJ),...Object.keys(KANA)].sort((a,b)=>b.length-a.length).join('|')+')');
+const isJa=n=>n.parentElement.closest('[lang]')?.lang==='ja', reOf=n=>isJa(n)?KJRE:KRE;
+const dimmed=t=>S.known&&LEARN.includes(t)||(S.kj||[]).includes(t);
+const ruby=()=>{const w=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT),hit=[];while(w.nextNode()){const n=w.currentNode;if(reOf(n).test(n.data)&&!n.parentElement.closest('ruby,.raw'))hit.push(n)}
+ hit.forEach(n=>n.replaceWith(...n.data.split(reOf(n)).filter(Boolean).map(t=>{if(!READ_OF[t])return t;const e=mk('ruby',{lang:'ja'}),rt=mk('rt',{textContent:READ_OF[t]});if(dimmed(t))e.className='dim';e.append(t,rt);return e})))};
 new MutationObserver(ruby).observe(panel,{childList:true,subtree:true,characterData:true});
 panel.addEventListener('click',e=>{const r=e.target.closest('ruby.dim');if(r)r.classList.toggle('open')},true);
 

@@ -2,7 +2,7 @@
 
 劇情式互動日語課，可以加到手機桌面，離線也能玩。沒有建置步驟，全部是靜態檔案。
 
-- `index.html`：首頁。`lesson1/`、`lesson2/`：課程，「忘記的詞」在 `lesson2/wasure.js`。
+- `index.html`：首頁。`lesson1/` 到 `lesson3/`：課程（第三課起共用 `lesson2/engine.js`），「忘記的詞」在 `lesson2/wasure.js`。
 - 每次更新課程，要把 `sw.js` 的 `V` 加一，並把新檔案加進 `FILES`，手機才會拿到新版。
 - 學習進度只存在使用者的手機瀏覽器裡。
 - 語音用 Kokoro 合成。

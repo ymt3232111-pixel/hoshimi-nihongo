@@ -11,7 +11,8 @@ const fback=()=>Object.keys(F).filter(i=>DICT[i]&&!F[i].x&&F[i].st>=3);
 const fcount=()=>{const b=$('#wz');if(b)b.textContent='忘記的詞'+(flist().length?' '+flist().length:'')};
 const day=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d.getTime()};
 // 從台詞裡的片段找出單詞，例如「つくえの」-> つくえ
-const wordOf=t=>Object.keys(DICT).filter(w=>t.startsWith(w)).sort((a,b)=>b.length-a.length)[0];
+// 有漢字寫法的詞（k）優先，「猫は」-> ねこ
+const wordOf=t=>Object.values(DICT).map(d=>[d.k||d.jp,d.jp]).concat(Object.values(DICT).map(d=>[d.jp,d.jp]),typeof KANJI==='undefined'?[]:Object.entries(KANJI).filter(([,y])=>DICT[y])).filter(([f])=>t.startsWith(f)).sort((a,b)=>b[0].length-a[0].length)[0]?.[1];
 let ft;const toast=t=>{let e=$('#toast');if(!e){e=mk('div',{id:'toast'});e.setAttribute('role','status');document.body.append(e)}e.textContent=t;e.className='on';clearTimeout(ft);ft=setTimeout(()=>e.className='',2200)};
 // 收進專區。已經在裡面的詞，退回第一關重來。
 function forget(t){const w=wordOf(t);if(!w)return;const inn=F[w]&&!F[w].x&&F[w].st<3;if(inn&&F[w].st===0)return;fset(w,{st:0,due:0,x:0});toast(`「${w}」收進忘記的詞了`)}
@@ -30,9 +31,9 @@ const SHELF=`<svg id="shelf" viewBox="0 0 800 520" role="group" aria-label="失�
 let quiz=false;
 function drawShelf(sel,q=false){quiz=q;const l=flist();$('#cubby').innerHTML=Array.from({length:12},(_,i)=>{const x=38+(i%4)*143,y=92+(i/4|0)*131,w=l[i],cx=x+68;return`<g ${w?`data-w="${w}" role="button" tabindex="0" aria-label="${q?'還沒想起來的詞':w}"`:''}><rect x="${x}" y="${y}" width="135" height="122" rx="5" fill="${w===sel&&w?'#a5713f':'#5e3b22'}"/><path d="M${x} ${y+112}H${x+135}V${y+122}H${x}Z" fill="#c08550"/>${w?(ART[w]||((a,b)=>parcel(a,b,i)))(cx,y+44)+`<rect x="${x+8}" y="${y+76}" width="119" height="32" rx="6" fill="#fffdf4"/><text class="tag" x="${cx}" y="${y+99}" style="font-size:${w.length>5?18:21}px">${q?'？？？':w}</text>${[0,1,2].map(k=>`<circle cx="${x+108-k*0+((k-1)*13)}" cy="${y+14}" r="4.5" fill="${k<F[w].st?'#ffd35c':'#8a5a34'}"/>`).join('')}`:''}</g>`}).join('')}
 const dots=w=>`${F[w].st} / 3`;
-const blank=w=>{const j=jpOf(DICT[w].ex);return j.replace(w,'＿'.repeat(Math.min(4,Math.max(2,w.length))))};
+const blank=w=>{const j=jpOf(DICT[w].ex);return j.replace(DICT[w].k||w,'＿'.repeat(Math.min(4,Math.max(2,w.length))))};
 
-function openWasure(){run++;hush();onTap=null;stage.classList.remove('hunt','seek');show('#room,#street',false);show('#shelf');document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('now',b.id==='wz'));home()}
+function openWasure(){run++;hush();onTap=null;stage.classList.remove('hunt','seek');document.querySelectorAll('#stage > svg').forEach(e=>e.toggleAttribute('hidden',e.id!=='shelf'));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('now',b.id==='wz'));home()}
 function home(){run++;hush();fview=home;const l=flist(),due=l.filter(w=>F[w].due<=Date.now()),bk=fback();$('#mochi3').dataset.e='joy';drawShelf();clear();
  panel.append(mk('h1',{textContent:'忘記的詞'}));
  if(!l.length)text(bk.length?'架子空了，忘記的詞都找回來了。想再練哪個，從下面挑。':'這裡是モチ的失物招領處。上課時點開意思的詞會自動送來這裡，你也可以從下面自己挑。');
