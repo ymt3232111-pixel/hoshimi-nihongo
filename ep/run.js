@@ -12,6 +12,8 @@ const want=(k,v)=>window.__want={k,v,n:(window.__want?.n||0)+1};
 const mix=a=>shuffle(a),NO='不太對，再看一次。';
 const note=t=>panel.append(ja('div',{className:'note',textContent:t}));
 async function choose(head,opts,retry){for(;;){clear();head();want('pick',opts[0]);const v=await pick(mix(opts.map((o,i)=>[i,o])));if(!v){FX.star();return}clear();text(retry||NO);await next('再試一次')}}
+// 平假名、片假名、全形數字、空格和標點都當成一樣
+const norm=t=>t.normalize('NFKC').replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\s、。！？!?.,・「」]/g,'');
 const DO={
  s:(id,pre,post,go)=>say(P(id),{pre,post,go}),n:(t,go)=>nar(t,go),t:h=>tip(h),
  async h(q,id,opts,retry){const i=P(id);await choose(()=>{text(q);panel.append(heard(i),zhHint(i));play(i)},opts,retry||'不是喔，再聽一次。')},
@@ -26,6 +28,24 @@ const DO={
  // 聽數字，按出來
  async d(q,id,num,after){const r=run,i=id&&P(id);clear();text(q);if(i){panel.append(heard(i));play(i)}let s='';const box=mk('div',{id:'jp',className:'raw',textContent:'｜'}),m=mk('p'),pad=mk('div',{className:'pad raw'});panel.append(box,m,pad);want('digits',num);const D1=num.replace(/\D/g,'');
   await guard(r,new Promise(ok=>[...'1234567890'].forEach(c=>{const b=mk('button',{className:'chip',textContent:c});b.onclick=()=>{if(s.length>=D1.length)return;if(c===D1[s.length]){s+=c;FX.pop();let j=0;box.textContent=num.replace(/\d/g,()=>s[j++]||'＿');m.textContent='';if(s===D1)ok()}else m.textContent='不是這個數字，再聽一次。'};pad.append(b)})));FX.star();pad.remove();if(after)text(after);await next()},
+ // 開口說：v(情境, [[說法, 反應（台詞編號或中文）, 是否過關]], 示範台詞)。聽不懂就請你換個說法，卡住也走得下去
+ async v(q,rs,id,after){const r=run,i=P(id),SR=window.SpeechRecognition||window.webkitSpeechRecognition;let miss=0;want('talk',jpOf(i).replace(/\s/g,''));
+  for(;;){clear();text(q);const st=mk('p',{className:'heard'}),row=mk('div',{className:'row'}),f=mk('form',{className:'row raw'}),inp=mk('input',{type:'text',lang:'ja',placeholder:'說或打日文',autocomplete:'off'}),sb=mk('button',{className:'t',textContent:'說出口'}),mic=mk('button',{className:'go',id:'mic',textContent:'開口說'});let rec=null;f.append(inp,sb);
+   const said=await guard(r,new Promise(ok=>{f.onsubmit=e=>{e.preventDefault();if(inp.value.trim())ok([inp.value])};
+    const type=t=>{f.hidden=false;if(t)st.textContent=t};
+    if(SR&&!window.__nosr){panel.append(mic);f.hidden=true;const k=mk('button',{className:'t',textContent:'改用鍵盤'});k.onclick=()=>{type();inp.focus()};row.append(k);
+     if(!S.srNote){st.textContent='辨識由手機的瀏覽器處理，你的聲音可能會送到 Google 或 Apple。app 自己不會存。'}
+     mic.onclick=()=>{if(rec){rec.stop();return}hush();S.srNote=1;save();try{rec=new SR();rec.lang='ja-JP';rec.maxAlternatives=5;rec.interimResults=false;let got=0;mic.textContent='在聽，說完點一下';st.textContent='';const off=()=>{rec=null;mic.textContent='再說一次'};
+       rec.onresult=e=>{got=1;ok([...e.results[0]].map(x=>x.transcript))};rec.onerror=e=>{got=1;off();type(e.error==='no-speech'?'沒聽到聲音。靠近一點再說一次，或用鍵盤。':e.error==='network'?'現在沒有網路，語音辨識用不了。先用鍵盤說。':'這支手機現在不能直接辨識。點下面的欄位，用鍵盤上的麥克風說，或打字。')};rec.onend=()=>{if(!got)type('沒聽清楚。再說一次，或用鍵盤。');off()};rec.start()}catch{rec=null;mic.textContent='開口說';type('這支手機現在不能直接辨識。點下面的欄位，用鍵盤上的麥克風說，或打字。')}}}
+    panel.append(st,f,zhHint(i),row);const m=mk('button',{className:'t',textContent:'聽示範'});m.onclick=()=>{rec?.abort();play(i)};row.append(m);
+    if(miss>1){const s=mk('button',{className:'t',textContent:'跟著示範說一次就好'});s.onclick=()=>ok(null);row.append(s)}}));
+   if(!said){await speak(i);break}
+   const n=said.map(norm),hit=rs.find(([x,,g])=>g&&n.some(t=>new RegExp(x).test(t)))||rs.find(([x])=>n.some(t=>new RegExp(x).test(t)));
+   clear();panel.append(ja('div',{className:'note',textContent:said[0]}));
+   if(hit?.[2])FX.star();else miss++;
+   if(hit&&L[P(hit[1])]){await next('聽對方怎麼回');await say(P(hit[1]))}else{text(hit?hit[1]:'對方眨了眨眼，沒聽懂。換個說法，或說慢一點。');await next(hit?.[2]?undefined:'再說一次')}
+   if(hit?.[2])break}
+  if(after){clear();text(after);await next()}},
  // 照順序點
  async o(q,items){const r=run;clear();text(q);want('order',items);let n=0;const m=mk('p'),done=ja('div',{className:'list'}),row=mk('div',{className:'row'});panel.append(done,row,m);await guard(r,new Promise(ok=>mix(items).forEach(t=>{const b=ja('button',{className:'chip',textContent:t});b.dataset.v=t;b.onclick=()=>{if(t===items[n]){n++;FX.pop();b.remove();done.append(mk('b',{textContent:`${n}　${t}`}));m.textContent='';if(n===items.length)ok()}else m.textContent='這個不是下一個，再想想。'};row.append(b)})));await next()}
 };
@@ -41,8 +61,23 @@ async function replay(){const r=run;clear();panel.append(mk('h2',{textContent:'�
 function end(miss=new Set()){run++;S.at=0;save();nav();reset(SC.length);clear();panel.append(mk('h1',{textContent:'完成'}));D.end.forEach(text);
  panel.append(mk('h2',{textContent:'這一關的句型'}),mk('div',{className:'tip',innerHTML:D.recap}));
  const again=[...new Set([...miss,...S.peek])].filter(i=>L[i]);if(again.length){const d=mk('div',{className:'list'});again.forEach(id=>{const b=mk('button',{},ja('b',{textContent:jpOf(id)}),mk('span',{textContent:L[id][2]}));b.onclick=()=>play(id);d.append(b)});panel.append(mk('h2',{textContent:'再聽一次這幾句'}),d)}
+ if(D.chat)chat();
  const h=lp(D.n+1),a=mk('a',{className:'go lk',href:h||'../map/index.html',textContent:h?'下一關':'看進度表'});panel.append(a);
  const row=mk('div',{className:'row'});if(flist().length){const w=mk('button',{className:'t',textContent:`找回忘記的詞（${flist().length}）`});w.onclick=openWasure;row.append(w)}const b=mk('button',{className:'t',textContent:'從頭再玩一次'});b.onclick=()=>{S.peek=[];go(1)};row.append(b);panel.append(row)}
+// 帶著角色設定打開 ChatGPT，自由聊天
+function chat(){const c=D.chat,pats=STAGES.flatMap(s=>s.c.flatMap(([,t])=>t.split('\n').map(x=>x.split('|')[1]))).slice(0,D.n).filter(x=>!/總複習/.test(x)).join('；'),ws=[...new Set((D.words||[]).map(w=>w[0]))].join('、');
+ const t=`請陪我用日文角色扮演，用語音聊天。我的母語是中文，日文是初學者。
+你演：${c.who}
+場景：${c.at}
+我的任務：${c.goal}
+規則：
+1. 你先用日文開場，一次只說一句短句，說慢一點，然後等我回答。
+2. 盡量只用這些句型：${pats}。這一關的新單字：${ws}。
+3. 一直待在角色裡，有點好笑。我說錯時，照我說錯的意思反應，再自然地說一次正確的句子。
+4. 我說「ヒント」時，用中文給我一個提示。
+5. 我完成任務或說「おわり」時結束，用中文告訴我：哪一句說得最好，哪兩句可以怎麼改。`;
+ const go=mk('a',{className:'go lk',textContent:'打開 ChatGPT 開始聊',target:'_blank',rel:'noopener',href:'https://chatgpt.com/?q='+encodeURIComponent(t)}),m=mk('p',{className:'no',textContent:'會打開你的 ChatGPT。送出設定後，再打開語音就能說話。如果沒有自動填好，直接貼上，設定已經幫你複製了。'});
+ go.id='chat';go.onclick=()=>{try{navigator.clipboard?.writeText(t).catch(()=>{})}catch{}};panel.append(mk('h2',{textContent:`和${c.name}自由聊`}),mk('p',{textContent:c.goal}),go,m)}
 function nav(){$('#nav').replaceChildren(Object.assign(document.createElement('a'),{id:'home',href:'../index.html',textContent:'首頁'}),...SC.map((s,i)=>{const k=i+1,b=mk('button',{textContent:s.t,disabled:k>Math.max(1,S.far)});b.className=k===S.at?'now':k<=S.far?'past':'';b.onclick=()=>{ctx();go(k)};return b}),mk('button',{id:'wz',onclick:()=>{ctx();openWasure()}}));fcount()}
 function go(n){run++;S.at=n;S.far=Math.max(S.far,n);save();nav();reset(n);runScene(n)}
 document.title=D.t;run++;nav();reset(0);cover();

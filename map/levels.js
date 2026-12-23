@@ -317,4 +317,6 @@ AI 會做夢嗎|〜とは、〜というもの
 考驗：從頭說一次這個故事|N2 總複習，用日文說十分鐘`]]}];
 // 已經做好的關卡：編號 -> [網址, 存檔名稱]
 const READY={1:['lesson1/index.html','ame-conbini'],2:['lesson2/index.html','kakurenbo'],3:['lesson3/index.html','hoshimatsuri'],4:['lesson4/index.html','kieta-purin']};
-for(let i=5;i<=10;i++)READY[i]=[`ep/index.html?n=${i}`,'ep'+i];
+// 上線後改過的關卡，數字加一，手機才會重新下載
+const VER={10:2};
+for(let i=5;i<=10;i++)READY[i]=[`ep/index.html?n=${i}`,'ep'+i,VER[i]];
