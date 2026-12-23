@@ -25,8 +25,10 @@ const KJ=typeof KANJI==='undefined'?{}:KANJI, READ_OF={...KJ,...KANA};
 const KJRE=new RegExp('('+[...Object.keys(KJ),...Object.keys(KANA)].sort((a,b)=>b.length-a.length).join('|')+')');
 const isJa=n=>n.parentElement.closest('[lang]')?.lang==='ja', reOf=n=>isJa(n)?KJRE:KRE;
 const dimmed=t=>S.known&&LEARN.includes(t)||(S.kj||[]).includes(t);
-const ruby=()=>{const w=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT),hit=[];while(w.nextNode()){const n=w.currentNode;if(reOf(n).test(n.data)&&!n.parentElement.closest('ruby,.raw'))hit.push(n)}
- hit.forEach(n=>n.replaceWith(...n.data.split(reOf(n)).filter(Boolean).map(t=>{if(!READ_OF[t])return t;const e=mk('ruby',{lang:'ja'}),rt=mk('rt',{textContent:READ_OF[t]});if(dimmed(t))e.className='dim';e.append(t,rt);return e})))};
+// 讀音跟字一樣（本來就是平假名）的不標
+const real=t=>READ_OF[t]&&READ_OF[t]!==t;
+const ruby=()=>{const w=document.createTreeWalker(panel,NodeFilter.SHOW_TEXT),hit=[];while(w.nextNode()){const n=w.currentNode;if(n.data.split(reOf(n)).some(real)&&!n.parentElement.closest('ruby,.raw'))hit.push(n)}
+ hit.forEach(n=>n.replaceWith(...n.data.split(reOf(n)).filter(Boolean).map(t=>{if(!real(t))return t;const e=mk('ruby',{lang:'ja'}),rt=mk('rt',{textContent:READ_OF[t]});if(dimmed(t))e.className='dim';e.append(t,rt);return e})))};
 new MutationObserver(ruby).observe(panel,{childList:true,subtree:true,characterData:true});
 panel.addEventListener('click',e=>{const r=e.target.closest('ruby.dim');if(r)r.classList.toggle('open')},true);
 

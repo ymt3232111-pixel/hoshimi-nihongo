@@ -46,7 +46,7 @@ const DO={
       const done=()=>{if(fin)return;if(!heard.length)return bad('沒聽到聲音。改用鍵盤說，一定可以：'+KB,'no-result');fin=1;clearTimeout(t1);clearTimeout(t2);try{x.stop()}catch{}rec=null;localStorage.removeItem('kb');ok(heard)};
       rec={done,abort(){fin=1;clearTimeout(t1);clearTimeout(t2);try{x.abort()}catch{}}};
       mic.textContent='在聽，說完點一下';st.textContent='';
-      x.onresult=e=>{const R=[...e.results],one=R.map(r=>r[0].transcript).join('');if(one.trim()){heard=R.length===1?[...R[0]].map(a=>a.transcript):[one];st.textContent=one;clearTimeout(t1);clearTimeout(t2);t1=setTimeout(done,1600)}if(R.length&&R.at(-1).isFinal&&one.trim())done()};
+      x.onresult=e=>{const R=[...e.results],one=R.map(r=>r[0].transcript).join('');if(one.trim()){heard=R.length===1?[...R[0]].map(a=>a.transcript):[one];st.textContent=one;clearTimeout(t1);clearTimeout(t2);t1=setTimeout(done,D.pause||1600)}if(R.length&&R.at(-1).isFinal&&one.trim())done()};
       x.onerror=e=>{if(heard.length)return done();bad(e.error==='network'?'現在沒有網路，辨識用不了。改用鍵盤說：'+KB:e.error==='no-speech'?'沒聽到聲音。改用鍵盤說，一定可以：'+KB:'這支手機不讓 app 直接辨識。改用鍵盤說，一樣用嘴巴：'+KB,e.error)};
       x.onend=()=>done();t2=setTimeout(done,9000);
       try{x.start()}catch(e){bad('麥克風打不開。改用鍵盤說：'+KB,e.name)}};
@@ -56,10 +56,12 @@ const DO={
    if(!said){await speak(i);break}
    const n=said.map(norm),hit=rs.find(([x,,g])=>g&&n.some(t=>new RegExp(x).test(t)))||rs.find(([x])=>n.some(t=>new RegExp(x).test(t)));
    clear();panel.append(ja('div',{className:'note',textContent:said[0]}));
-   if(hit?.[2])FX.star();else miss++;
+   if(hit?.[2]){FX.star();if(SC[S.at-1]?.rec){(S.my[S.at]=S.my[S.at]||[]).push(said[0]);save()}}else miss++;
    if(hit&&L[P(hit[1])]){await next('聽對方怎麼回');await say(P(hit[1]))}else{text(hit?hit[1]:'對方眨了眨眼，沒聽懂。換個說法，或說慢一點。');await next(hit?.[2]?undefined:'再說一次')}
    if(hit?.[2])break}
   if(after){clear();text(after);await next()}},
+ // 把這一幕說過的句子排成一封信：j(標題, 開頭, 結尾, 請 ChatGPT 做什麼)。只存在手機裡
+ async j(t,a,z,ask){clear();const all=[a,...Object.values(S.my||{}).flat(),z].filter(Boolean),txt=all.join('\n');panel.append(mk('h2',{textContent:t}));const box=mk('div',{className:'raw letter'});{const n=mk('div',{className:'note',lang:'ja'});n.style.fontSize='20px';all.forEach(l=>n.append(mk('p',{textContent:l})));box.append(n)};const row=mk('div',{className:'row'}),c=mk('button',{className:'t',textContent:'複製下來'}),g=mk('a',{className:'t lk',textContent:'請 ChatGPT 幫我看',target:'_blank',rel:'noopener',href:'https://chatgpt.com/?q='+encodeURIComponent((ask||'請用繁體中文幫我看這段日文：先說寫得好的地方，再挑最多三個地方改得更自然，並說明原因。')+'\n\n'+txt)});c.onclick=async()=>{try{await navigator.clipboard.writeText(txt);c.textContent='複製好了'}catch{c.textContent='請長按文字複製'}};row.append(c,g);panel.append(box,row);await next()},
  // 模擬考：x(分鐘, [[科目, 題目, 文章[], 選項, 解說, 要聽的台詞[]]])。答完才對答案，時間到了也能寫完
  async x(min,qs){const t0=Date.now(),got=[],clock=()=>{const z=min*60-Math.floor((Date.now()-t0)/1000);return z>=0?`剩 ${Math.floor(z/60)}:${String(z%60).padStart(2,'0')}`:'時間到，慢慢寫完沒關係'};let tk=0;
   const seq=async ids=>{const my=++tk;for(const i of ids){if(my!==tk)return;await play(P(i))}};
@@ -79,7 +81,7 @@ const reset=n=>{panel.classList.remove('raw');fview=null;hush();onTap=null;hunt(
 async function cover(){clear();panel.append(mk('p',{className:'no',textContent:`第 ${D.n} 關`}),mk('h1',{textContent:D.t}));D.intro.forEach(text);
  if(S.at>0&&S.at<=SC.length){const a=mk('button',{className:'go',textContent:'從上次的地方繼續',id:'cont'}),b=mk('button',{className:'t',textContent:'從頭開始'});panel.append(a,mk('div',{className:'row'},b));const r=run,x=await guard(r,Promise.race([click(a),click(b)]));ctx();return go(x===a?S.at:1)}
  await next(D.go||'開始');ctx();go(1)}
-async function runScene(n){const r=run;for(const [k,...a] of SC[n-1].steps){await guard(r,Promise.resolve(DO[k](...a)));if(r!==run)return never}n<SC.length?go(n+1):replay()}
+async function runScene(n){const r=run;S.my=S.my||{};delete S.my[n];for(const [k,...a] of SC[n-1].steps){await guard(r,Promise.resolve(DO[k](...a)));if(r!==run)return never}n<SC.length?go(n+1):replay()}
 async function replay(){const r=run;clear();panel.append(mk('h2',{textContent:'重播這一關'}));text('先聽聲音，文字晚一點出現。沒跟上的句子，點它就會出現每個詞的意思。');await next('開始播放');clear();panel.append(mk('h2',{textContent:'重播這一關'}));const box=mk('div',{className:'list'}),miss=new Set();panel.append(box);
  for(const x of D.story){const id=P(x),t=ja('b',{textContent:'……'}),b=mk('button',{},t,mk('span',{textContent:WHO[L[id][0]].name}));let open=false;b.onclick=()=>{miss.has(id)?miss.delete(id):miss.add(id);b.classList.toggle('on',miss.has(id));const w=b.querySelector('.words');if(w)w.remove();else if(open)b.append(words(id))};box.append(b);b.scrollIntoView({block:'nearest'});await guard(r,play(id));t.textContent=jpOf(id);open=true;if(miss.has(id))b.append(words(id));await wait(350)}
  await next('完成');S.far=6;save();try{localStorage.setItem('kj',JSON.stringify([...new Set([...gk,...S.kj])]))}catch{}end(miss)}
