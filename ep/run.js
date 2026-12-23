@@ -26,7 +26,7 @@ const DO={
  async a(q,opts){clear();text(q);want('pick',opts[0][0]);const v=await pick(opts.map((o,i)=>[i,o[0]]));clear();text(opts[v][1]);await next()},
  async m(t,chips,ans,id,re=[],btn){const A=[].concat(ans);for(;;){clear();text(t);want('make',A[0]);const v=await compose(mix(chips.split(' ')),A[0].split(' '),btn);if(A.includes(v))break;const r=re.find(([x])=>new RegExp(x).test(v));clear();text(r?r[1]:'對方歪著頭，沒聽懂。可以按「給我中文提示」。');await next('再說一次')}FX.star();if(id)await say(P(id))},
  p:(id,t)=>speak(P(id),t),
- async r(q,ex,opts,why){const o=opts.map((x,i)=>[i,x]);for(;;){clear();text(q);ex.forEach(note);want('pick',opts[0]);const v=await pick(mix(o));if(!v){FX.star();return tip(why,'原來如此')}clear();text('再看一次例句，比一比哪裡一樣、哪裡不一樣。');await next('再猜一次')}},
+ async r(q,ex,opts,why){const raw=q[0]==='#';if(raw)q=q.slice(1);panel.classList.toggle('raw',raw);const o=opts.map((x,i)=>[i,x]);for(;;){clear();text(q);ex.forEach(note);want('pick',opts[0]);const v=await pick(mix(o));if(!v){FX.star();panel.classList.remove('raw');return tip(why,'原來如此')}clear();text('再看一次例句，比一比哪裡一樣、哪裡不一樣。');await next('再猜一次')}},
  async f(q,target,wrong={},o={}){hunt(true);clear();text(q);if(o.jp)note(o.jp);if(o.id){const i=P(o.id);panel.append(heard(i),zhHint(i));play(i)}const m=text('');want('find',target);for(;;){const k=await tapObj();if(k===target)break;m.textContent=wrong[k]||wrong.any||'不是這裡，再找找。'}hunt(false);FX.star()},
  async w(word,why){S.ink=await write(word,why,true);save()},async i(y,r,c,why){want('ime',y+'|'+r);await ime(y,r,c,why);await next()},
  k(...a){learn(a)},e:face1,show:(...k)=>show(k.map(x=>x.length>1&&x[0]==='@'?'#cs-'+x[1]:'#pr-'+x).join()),hide:(...k)=>show(k.map(x=>x[0]==='@'?'#cs-'+x[1]:'#pr-'+x).join(),false),bg:scene,fx:k=>FX[k](),
@@ -60,11 +60,22 @@ const DO={
    if(hit&&L[P(hit[1])]){await next('聽對方怎麼回');await say(P(hit[1]))}else{text(hit?hit[1]:'對方眨了眨眼，沒聽懂。換個說法，或說慢一點。');await next(hit?.[2]?undefined:'再說一次')}
    if(hit?.[2])break}
   if(after){clear();text(after);await next()}},
+ // 模擬考：x(分鐘, [[科目, 題目, 文章[], 選項, 解說, 要聽的台詞[]]])。答完才對答案，時間到了也能寫完
+ async x(min,qs){const t0=Date.now(),got=[],clock=()=>{const z=min*60-Math.floor((Date.now()-t0)/1000);return z>=0?`剩 ${Math.floor(z/60)}:${String(z%60).padStart(2,'0')}`:'時間到，慢慢寫完沒關係'};let tk=0;
+  const seq=async ids=>{const my=++tk;for(const i of ids){if(my!==tk)return;await play(P(i))}};
+  for(let j=0;j<qs.length;j++){const [sec,q0,notes,opts,,ids]=qs[j],raw=q0[0]==='#',q=raw?q0.slice(1):q0;clear();panel.classList.toggle('raw',raw);const c=mk('p',{className:'no'}),tick=()=>c.textContent=`${sec}　${j+1}／${qs.length}　${clock()}`;tick();const iv=setInterval(()=>c.isConnected?tick():clearInterval(iv),1000);panel.append(c);(notes||[]).forEach(note);text(q);
+   if(ids){const b=mk('button',{className:'t',textContent:'再聽一次'});b.onclick=()=>seq(ids);panel.append(b);seq(ids)}
+   want('pick',opts[0]);got.push(await pick(mix(opts.map((o,i)=>[i,o]))));tk++;hush();panel.classList.remove('raw')}
+  const ok=got.filter(v=>!v).length,used=Math.max(1,Math.round((Date.now()-t0)/60000)),secs=[...new Set(qs.map(x=>x[0]))];
+  clear();panel.append(mk('h2',{textContent:`答對 ${ok}／${qs.length} 題`}));if(secs.length>1)secs.forEach(z=>{const m=qs.map((x,i)=>[x[0],got[i]]).filter(x=>x[0]===z);text(`${z}：${m.filter(x=>!x[1]).length}／${m.length}`)});
+  text(ok===qs.length?`用了 ${used} 分鐘，全對！`:`用了 ${used} 分鐘。錯的題目，一題一題看為什麼。`);if(ok*10>=qs.length*6)FX.star();await next(ok===qs.length?undefined:'看解說');
+  for(let j=0;j<qs.length;j++)if(got[j]){const [sec,q0,notes,opts,why,ids]=qs[j],q=q0.replace(/^#/,'');clear();panel.append(mk('p',{className:'no',textContent:`${sec}　第 ${j+1} 題`}));(notes||[]).forEach(note);text(q);panel.append(ja('div',{className:'note',textContent:'你選的：'+opts[got[j]]}),ja('div',{className:'note',textContent:'正確答案：'+opts[0]}),mk('div',{className:'tip',innerHTML:why}));
+   if(ids)ids.forEach(i=>panel.append(heard(P(i))));await next('懂了')}},
  // 照順序點
  async o(q,items){const r=run;clear();text(q);want('order',items);let n=0;const m=mk('p'),done=ja('div',{className:'list'}),row=mk('div',{className:'row'});panel.append(done,row,m);await guard(r,new Promise(ok=>mix(items).forEach(t=>{const b=ja('button',{className:'chip',textContent:t});b.dataset.v=t;b.onclick=()=>{if(t===items[n]){n++;FX.pop();b.remove();done.append(mk('b',{textContent:`${n}　${t}`}));m.textContent='';if(n===items.length)ok()}else m.textContent='這個不是下一個，再想想。'};row.append(b)})));await next()}
 };
 const SC=D.scenes;
-const reset=n=>{fview=null;hush();onTap=null;hunt(false);show('#shelf',false);show('#ep');scene(SC[Math.max(0,Math.min(SC.length,n)-1)])};
+const reset=n=>{panel.classList.remove('raw');fview=null;hush();onTap=null;hunt(false);show('#shelf',false);show('#ep');scene(SC[Math.max(0,Math.min(SC.length,n)-1)])};
 async function cover(){clear();panel.append(mk('p',{className:'no',textContent:`第 ${D.n} 關`}),mk('h1',{textContent:D.t}));D.intro.forEach(text);
  if(S.at>0&&S.at<=SC.length){const a=mk('button',{className:'go',textContent:'從上次的地方繼續',id:'cont'}),b=mk('button',{className:'t',textContent:'從頭開始'});panel.append(a,mk('div',{className:'row'},b));const r=run,x=await guard(r,Promise.race([click(a),click(b)]));ctx();return go(x===a?S.at:1)}
  await next(D.go||'開始');ctx();go(1)}
