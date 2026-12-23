@@ -1,0 +1,10 @@
+// 離線功能。每次更新課程要改 V，手機才會拿到新版。
+const V='v1';
+const FILES=['index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',
+ ...['index.html','scene.js','lesson.js','audio.js'].map(f=>'lesson1/'+f),
+ ...['index.html','scene.js','lines.js','engine.js','words.js','wasure.js','story.js','audio.js'].map(f=>'lesson2/'+f)];
+self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!=='fonts').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;
+ if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return e.respondWith(caches.open('fonts').then(async c=>await c.match(e.request)||fetch(e.request).then(r=>{c.put(e.request,r.clone());return r})));
+ if(u.origin===location.origin)e.respondWith(caches.match(u.pathname.endsWith('/')?u.href+'index.html':e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});
