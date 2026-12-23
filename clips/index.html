@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>我的片段</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#0a2f38">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png"><link rel="icon" href="../icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}html,body{min-height:100%}
+body{margin:0;background:#fffdf7;color:#12313a;font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+[lang=ja]{font-family:"Zen Maru Gothic","Yu Gothic UI",sans-serif}
+header{background:#0a2f38;padding:calc(6px + env(safe-area-inset-top)) 16px 6px}header a{color:#fff;text-decoration:none;display:inline-grid;min-height:44px;place-items:center}
+main{max-width:760px;margin:auto;padding:24px max(18px,4vw) calc(32px + env(safe-area-inset-bottom));display:grid;gap:16px}
+h1{font-size:clamp(30px,8vw,40px);line-height:1.1;margin:0;font-weight:900}h2{font-size:21px;margin:10px 0 0;line-height:1.3}p{margin:0;max-width:40em}
+.row{display:flex;flex-wrap:wrap;gap:8px}button,a.l{font:inherit;color:inherit;cursor:pointer}
+.pick button,a.l{min-height:48px;border:1.5px solid #c5dcd6;background:#fff;border-radius:99px;padding:8px 18px;text-decoration:none;display:grid;place-items:center}
+.pick button[aria-pressed=true]{background:#0d3b45;color:#fff;border-color:#0d3b45;font-weight:700}
+.go{min-height:48px;border:0;border-radius:14px;background:#d9411e;color:#fff;font-weight:700;padding:10px 24px;font-size:17px;justify-self:start}
+.pick button:disabled{opacity:.4;cursor:default}video,.pic{display:block;width:100%;max-height:46vh;object-fit:contain;background:#0a2f38;border-radius:14px}audio{width:100%}
+.list{display:grid;gap:10px}.list button{border:0;border-radius:16px;background:#d9f1e6;padding:14px 18px;text-align:left;display:grid;gap:2px;min-height:68px}.list b{font-size:19px;overflow-wrap:anywhere}.list span,.s{color:#4a666d;font-size:15px}
+label{display:grid;gap:6px;font-weight:700}textarea{font:500 20px/1.5 "Zen Maru Gothic","Noto Sans TC",sans-serif;color:inherit;border:2px solid #12313a;border-radius:12px;padding:10px 14px;background:#fff;min-height:64px;width:100%;resize:vertical}
+.q{background:#fff3b8;border-radius:14px;padding:16px 18px;font-size:24px;font-weight:700;line-height:1.4}.q small{display:block;font:500 15px/1.5 "Noto Sans TC",sans-serif}
+[hidden]{display:none!important}:focus-visible{outline:3px solid #d9411e;outline-offset:3px}input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+</style></head><body><header><a href="../index.html" id="back">首頁</a></header><main id="m"></main>
+<script>
+{
+// 檔案只存在這支手機的瀏覽器裡（IndexedDB），這一頁不會上傳任何東西。
+const m=document.querySelector('#m'),mk=(t,p,...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e},ja=(t,p,...k)=>{const e=mk(t,p,...k);e.lang='ja';return e};
+const db=new Promise((ok,no)=>{const r=indexedDB.open('clips',1);r.onupgradeneeded=()=>r.result.createObjectStore('c',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=(w,f)=>db.then(d=>new Promise((ok,no)=>{const t=d.transaction('c',w?'readwrite':'readonly'),q=f(t.objectStore('c'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error||q.error)}));
+const kind=f=>f.type.startsWith('image/')?'image':f.type.startsWith('audio/')?'audio':'video',NAME={image:'截圖',video:'影片',audio:'聲音'};
+// 看圖說話的題目，只用學過的句型
+const ASK=[['だれですか？','這是誰？　回答：〜です。'],['どこに いますか？','他在哪裡？　回答：〜に います。'],['なにを 食べましたか？','吃了什麼？　回答：〜を 食べました。'],['どこに 行きますか？','要去哪裡？　回答：〜に 行きます。'],['なにが ありますか？','有什麼東西？　回答：〜が あります。'],['犯人は だれですか？','如果他是犯人呢？　回答：犯人は、〜です！']];
+let urls=[],stop=()=>{};const url=b=>{const u=URL.createObjectURL(b);urls.push(u);return u};
+const fresh=()=>{stop();stop=()=>{};urls.forEach(u=>URL.revokeObjectURL(u));urls=[];m.replaceChildren();scrollTo(0,0)};
+const B=(t,f,p={})=>mk('button',{textContent:t,onclick:f,...p}),row=(...k)=>mk('div',{className:'row pick'},...k);
+
+async function home(){fresh();const msg=mk('p',{role:'status'});m.append(mk('h1',{textContent:'我的片段'}),mk('p',{textContent:'放一張截圖，或一小段自己有的影片，拿來練聽和練說。檔案只留在這支手機，不會上傳。'}));
+ const inp=mk('input',{type:'file',accept:'image/*,video/*,audio/*',id:'f'});inp.setAttribute('aria-label','選圖片、影片或聲音');
+ inp.onchange=async()=>{const f=inp.files[0];if(!f)return;if(!/^(image|video|audio)\//.test(f.type)){msg.textContent='只能放圖片、影片或聲音檔。';return}if(f.size>150e6){msg.textContent='這個檔案超過 150 MB。先在手機的相簿裡剪短，再放進來。';return}
+  msg.textContent='正在存進手機……';const c={id:Date.now(),k:kind(f),name:f.name.replace(/\.[^.]+$/,'')||NAME[kind(f)],blob:f,a:0,b:0,jp:'',zh:''};try{await tx(1,s=>s.put(c));navigator.storage?.persist?.().catch(()=>{});open(c.id)}catch{msg.textContent='存不進去，手機空間可能不夠。換短一點的片段再試。'}};
+ m.append(inp,B('選一張圖或一段影片',()=>inp.click(),{className:'go'}),msg);
+ let all=[];try{all=await tx(0,s=>s.getAll())}catch{msg.textContent='這個瀏覽器不能存檔案。請從手機桌面的 app 打開。';return}
+ if(!all.length){m.append(mk('p',{className:'s',textContent:'還沒有片段。長度 3 到 10 秒最好練。'}));return}
+ const l=mk('div',{className:'list'});all.reverse().forEach(c=>l.append(B('',()=>open(c.id))));[...l.children].forEach((b,i)=>b.append(mk('b',{textContent:all[i].jp||all[i].name}),mk('span',{textContent:NAME[all[i].k]+(all[i].zh?'　'+all[i].zh:'')})));m.append(mk('h2',{textContent:'放進來的片段'}),l)}
+
+async function open(id){const c=await tx(0,s=>s.get(id));fresh();const put=()=>tx(1,s=>s.put(c)).catch(()=>{});m.append(row(B('回到片段清單',home)));
+ let playPart=null;
+ if(c.k==='image'){m.append(mk('img',{className:'pic',src:url(c.blob),alt:'你放的截圖'}));let i=Math.floor(Math.random()*ASK.length);const q=ja('div',{className:'q'}),set=()=>q.replaceChildren(ASK[i][0],mk('small',{textContent:ASK[i][1],lang:'zh-Hant'}));set();m.append(mk('h2',{textContent:'看圖，用日文回答'}),q,row(B('換一題',()=>{i=(i+1)%ASK.length;set()})))}
+ else{const v=mk(c.k,{src:url(c.blob),controls:true,playsInline:true,preload:'auto'}),err=mk('p',{role:'status'});let loop=true,part=false,rate=1;m.append(v,err);v.onerror=()=>err.textContent='這支手機播不了這個檔案格式。';
+  const fmt=t=>t.toFixed(1)+' 秒',info=mk('p',{className:'s'}),show=()=>info.textContent=c.b>c.a?`只播 ${fmt(c.a)} 到 ${fmt(c.b)}`:'播到想練的那一句，按下面兩個按鈕，標出開頭和結尾。';show();
+  const check=()=>{if(!part||!(c.b>c.a))return;if(v.currentTime>=c.b){if(loop)v.currentTime=c.a;else{part=false;v.pause();v.onpart?.()}}};v.ontimeupdate=check;const t=setInterval(check,60);
+  const start=(once)=>{loop=!once;part=c.b>c.a;v.playbackRate=rate;v.preservesPitch=true;if(part)v.currentTime=c.a;return v.play().catch(()=>{})};stop=()=>{clearInterval(t);v.pause()};
+  playPart=()=>new Promise(r=>{v.onpart=()=>{v.onpart=v.onended=null;r()};v.onended=v.onpart;if(!(c.b>c.a))v.currentTime=0;start(true)});
+  m.append(row(B('從這裡開始',()=>{c.a=v.currentTime;if(c.b<=c.a)c.b=0;put();show()}),B('到這裡結束',()=>{if(v.currentTime<=c.a+.2){err.textContent='結尾要在開頭後面。先往後播一點。';return}err.textContent='';c.b=v.currentTime;v.pause();put();show()})),info);
+  const sp=row(...[[1,'原速'],[.8,'慢一點'],[.6,'很慢']].map(([r,t])=>{const b=B(t,()=>{rate=r;v.playbackRate=r;[...sp.children].forEach(x=>x.setAttribute('aria-pressed',x===b))});b.setAttribute('aria-pressed',r===1);return b}));
+  m.append(B('重複播這一段',()=>start(false),{className:'go'}),sp)}
+ // 說：錄音比較
+ const say=mk('p',{textContent:'大聲說出來。錄音也只留在這一頁，離開就消失。'}),rec=B('錄下我的聲音'),mine=B(playPart?'先聽原音，再聽我的':'聽我說的',null,{hidden:true});let mr=null,ru=null,au=null;const old=stop;stop=()=>{old();if(mr?.state==='recording')mr.stop();au?.pause()};
+ rec.onclick=async()=>{if(mr?.state==='recording')return mr.stop();document.querySelectorAll('video,audio').forEach(e=>e.pause());let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch{say.textContent='這裡不能錄音，直接大聲說就可以。';rec.hidden=true;return}
+  const buf=[];mr=new MediaRecorder(st);mr.ondataavailable=e=>buf.push(e.data);mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());ru=url(new Blob(buf,{type:mr.mimeType}));rec.textContent='再錄一次';mine.hidden=false};mr.start();rec.textContent='錄音中，說完按這裡';const now=mr;setTimeout(()=>now.state==='recording'&&now.stop(),10000)};
+ mine.onclick=async()=>{const my=ru;if(playPart)await playPart();au=new Audio(my);au.play().catch(()=>{})};
+ m.append(mk('h2',{textContent:playPart?'跟著說':'說出來'}),say,row(rec,mine));
+ const f=(k,t,ph,j)=>{const x=mk('textarea',{value:c[k],rows:1,placeholder:ph,lang:j?'ja':'zh-Hant'});x.onchange=()=>{c[k]=x.value.trim();put()};return mk('label',{},t,x)};
+ m.append(mk('h2',{textContent:'寫下來'}),f('jp',c.k==='image'?'我的日文句子':'我聽到的日文','用假名就可以',1),f('zh','中文意思','不確定可以先空著'));
+ const del=B('刪除這個片段',()=>{const y=row(B('確定刪除，不能復原',async()=>{await tx(1,s=>s.delete(id));home()}),B('留著',()=>y.replaceWith(d)));d.replaceWith(y)}),d=row(del);m.append(d)}
+home();
+}
+</script></body></html>
