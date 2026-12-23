@@ -59,7 +59,7 @@ const tapObj=()=>guard(run,new Promise(r=>onTap=r));
 stage.addEventListener('click',e=>{const g=e.target.closest('[data-o],[data-z]');if(g&&onTap){const f=onTap;onTap=null;f(g.dataset.o||g.dataset.z)}});
 stage.addEventListener('keydown',e=>{const g=e.target.closest('[data-o],[data-z]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(onTap){const f=onTap;onTap=null;f(g.dataset.o||g.dataset.z)}}});
 // 選一個
-async function pick(opts){const r=run,row=mk('div',{className:'row'});const p=new Promise(res=>opts.forEach(([v,t])=>{const b=ja('button',{className:'chip',textContent:t});b.onclick=()=>res(v);row.append(b)}));panel.append(row);return guard(r,p)}
+async function pick(opts){const r=run,row=mk('div',{className:'row'});const p=new Promise(res=>opts.forEach(([v,t])=>{const b=ja('button',{className:'chip',textContent:t});if(t.length>2&&!/[ぁ-んァ-ヶ]/.test(t))b.lang='zh-Hant';b.onclick=()=>res(v);row.append(b)}));panel.append(row);return guard(r,p)}
 // 用詞塊拼一句話
 // 提示分三級：1 每個詞的中文、2 中文順序、3 標出下一個詞。答錯一次或想了 20 秒會自動給第 1 級。
 let hint={q:null,lv:0};

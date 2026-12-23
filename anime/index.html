@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>看動畫</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#0a2f38">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png"><link rel="icon" href="../icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}html,body{min-height:100%}
+body{margin:0;background:#fffdf7;color:#12313a;font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+[lang=ja]{font-family:"Zen Maru Gothic","Yu Gothic UI",sans-serif}
+header{background:#0a2f38;padding:calc(6px + env(safe-area-inset-top)) 16px 6px}header a{color:#fff;text-decoration:none;display:inline-grid;min-height:44px;place-items:center}
+main{max-width:760px;margin:auto;padding:24px max(18px,4vw) calc(32px + env(safe-area-inset-bottom));display:grid;gap:16px}
+h1{font-size:clamp(30px,8vw,40px);line-height:1.1;margin:0;font-weight:900}h2{font-size:21px;margin:10px 0 0;line-height:1.3}p{margin:0;max-width:40em}
+.row{display:flex;flex-wrap:wrap;gap:8px}button,a.l{font:inherit;color:inherit;cursor:pointer}
+.pick button,a.l{min-height:48px;border:1.5px solid #c5dcd6;background:#fff;border-radius:99px;padding:8px 18px;text-decoration:none;display:grid;place-items:center}
+.pick button[aria-pressed=true]{background:#0d3b45;color:#fff;border-color:#0d3b45;font-weight:700}
+#ws{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#ws button{border:0;border-radius:16px;background:#d9f1e6;min-height:96px;padding:12px;display:grid;justify-items:start;align-content:space-between;text-align:left;position:relative;box-shadow:0 3px 0 #a9d3c4}
+#ws button:active{transform:translateY(3px);box-shadow:none}#ws b{font-size:23px;line-height:1.3}#ws span{color:#4a666d;font-size:14px}#ws i{position:absolute;right:12px;top:10px;font:700 20px/1 "Zen Maru Gothic",sans-serif;color:#d9411e}
+#ws .hit{background:#fff3b8;box-shadow:0 3px 0 #e6d383}:focus-visible{outline:3px solid #d9411e;outline-offset:3px}.s{color:#4a666d;font-size:15px}
+</style></head><body><header><a href="../index.html">首頁</a></header><main>
+<h1>看動畫</h1><p>看 5 分鐘就好。選一部，用日語原音播放，手機放旁邊。聽到下面的詞，就按它一下。</p>
+<div class="row pick" id="pick"></div><div class="row" id="links"></div><p class="s" id="note"></p>
+<h2>聽到就按</h2><div id="ws"></div><p id="sum" aria-live="polite"></p><div class="row pick"><button id="zero">重新計算</button></div></main>
+<script>
+{
+// 只放連結，不放任何動畫內容。W：[日文, 中文, 有漢字時的寫法]
+const Q=[['はんにん','犯人'],['だれ','誰'],['うそ','騙人、不會吧'],['ほんとう','真的'],['みました','看到了'],['わかった','我懂了']];
+const A={conan:{t:'名偵探柯南',l:[['Hami Video','https://hamivideo.hinet.net/product/300952.do?cs=2'],['動畫瘋','https://ani.gamer.com.tw/animeVideo.php?sn=30234'],['Netflix','https://www.netflix.com/tw/title/80090370']],n:'播放前先確認語言是日語。推理的部分很難，聽不懂正常，抓得到這幾個詞就贏了。',w:Q},
+ shin:{t:'蠟筆小新',l:[['愛奇藝（日文版）','https://www.iq.com/album/%E8%A0%9F%E7%AD%86%E5%B0%8F%E6%96%B0-%E6%97%A5%E6%96%87%E7%89%88-2023-d2o7mxv9nh?lang=zh_tw']],n:'有國語和日語，記得切到日語。小新的講法是故意搞怪的，例如自稱「オラ」、句尾加「ゾ」，聽懂就好，不要學著說。',w:[['ただいま','我回來了'],['おかえり','歡迎回來'],['おやつ','點心'],['ちがう','不對'],['ごめんなさい','對不起'],['もう！','真是的！']]}};
+const $=s=>document.querySelector(s),mk=(t,p,...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+let D={};try{D=JSON.parse(localStorage.getItem('anime')||'{}')||{}}catch{}let c=A[D.c]?D.c:'conan';D.n??={};
+const save=()=>{D.c=c;try{localStorage.setItem('anime',JSON.stringify(D))}catch{}};
+const sum=()=>{const n=A[c].w.filter(([w])=>D.n[c+w]).length;$('#sum').textContent=n?`聽到了 ${n} 個不同的詞。${n>=3?'今天這樣就很夠了。':''}`:''};
+function draw(){$('#pick').replaceChildren(...Object.entries(A).map(([k,a])=>{const b=mk('button',{textContent:a.t,onclick(){c=k;save();draw()}});b.setAttribute('aria-pressed',k===c);return b}));
+ $('#links').replaceChildren(...A[c].l.map(([t,href])=>mk('a',{className:'l',href,target:'_blank',rel:'noopener noreferrer',textContent:t+' ↗'})));$('#note').textContent=A[c].n;
+ $('#ws').replaceChildren(...A[c].w.map(([w,z])=>{const i=mk('i',{textContent:D.n[c+w]||''}),b=mk('button',{},mk('b',{textContent:w,lang:'ja'}),mk('span',{textContent:z}),i);b.classList.toggle('hit',!!D.n[c+w]);b.onclick=()=>{D.n[c+w]=(D.n[c+w]||0)+1;i.textContent=D.n[c+w];b.classList.add('hit');save();sum()};return b}));sum()}
+$('#zero').onclick=()=>{A[c].w.forEach(([w])=>delete D.n[c+w]);save();draw()};draw();
+}
+</script></body></html>

@@ -24,13 +24,14 @@ a:focus-visible{outline:3px solid #d9411e;outline-offset:3px}
 {
 document.querySelector('#art').innerHTML=OUTSIDE;
 const get=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch{return{}}};
-const LESSONS=[['lesson1/index.html','ame-conbini','第一課　雨夜的便利商店','打招呼、點東西、認識一隻貓'],['lesson2/index.html','kakurenbo','第二課　捉迷藏','問在哪裡、片假名密碼鎖'],['lesson3/index.html','hoshimatsuri','第三課　星星祭','漢字登場，寫什麼就發生什麼']];
+const LESSONS=[['lesson1/index.html','ame-conbini','第一課　雨夜的便利商店','打招呼、點東西、認識一隻貓'],['lesson2/index.html','kakurenbo','第二課　捉迷藏','問在哪裡、片假名密碼鎖'],['lesson3/index.html','hoshimatsuri','第三課　星星祭','漢字登場，寫什麼就發生什麼'],['lesson4/index.html','kieta-purin','第 1 集　消失的布丁','找線索、問口供、抓犯人']];
 const st=LESSONS.map(l=>get(l[1])),F=get('wasure'),w=Object.values(F).filter(f=>!f.x&&f.st<3),due=w.filter(f=>f.due<=Date.now()).length;
 const cur=st.findIndex(s=>(s.far||0)<6);
 const card=(href,t,s,c)=>{const a=Object.assign(document.createElement('a'),{href,className:'c '+c}),b=document.createElement('b'),p=document.createElement('span');b.textContent=t;p.textContent=s;a.append(b,p);document.querySelector('#list').append(a)};
 LESSONS.forEach(([h,,t,s],i)=>card(h,t,(st[i].far||0)>=6?'完成了，可以再玩':st[i].at?`上次玩到第 ${st[i].at} 段，接著玩`:s,i===cur?'now':''));
 card('lesson2/index.html#wasure','忘記的詞',w.length?`架上有 ${w.length} 個詞，今天可以找回 ${due} 個`:'上課時點開中文的詞，會自動收到這裡','w');
-document.querySelector('#hi').textContent=cur===0&&!st[0].at?'星見町的雨夜，只有一家店亮著燈。':cur<0?(due?'今天先把忘記的詞找回來吧。':'三課都完成了。'):'モチ在等你。';
+card('anime/index.html','看動畫','看 5 分鐘原音，聽到學過的詞就按','w');
+document.querySelector('#hi').textContent=cur===0&&!st[0].at?'星見町的雨夜，只有一家店亮著燈。':cur<0?(due?'今天先把忘記的詞找回來吧。':'都玩完了，下一集準備中。'):'モチ在等你。';
 const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(!alone){const t=document.querySelector('#tip');t.hidden=false;t.textContent=/iPhone|iPad/.test(navigator.userAgent)?'放到手機桌面：用 Safari 打開，按分享，再選「加入主畫面」。':'放到手機桌面：用 Chrome 打開，按右上角選單，再選「加到主畫面」或「安裝應用程式」。'}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
