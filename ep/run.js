@@ -21,7 +21,7 @@ const DO={
  p:(id,t)=>speak(P(id),t),
  async r(q,ex,opts,why){const o=opts.map((x,i)=>[i,x]);for(;;){clear();text(q);ex.forEach(note);want('pick',opts[0]);const v=await pick(mix(o));if(!v){FX.star();return tip(why,'原來如此')}clear();text('再看一次例句，比一比哪裡一樣、哪裡不一樣。');await next('再猜一次')}},
  async f(q,target,wrong={},o={}){hunt(true);clear();text(q);if(o.jp)note(o.jp);if(o.id){const i=P(o.id);panel.append(heard(i),zhHint(i));play(i)}const m=text('');want('find',target);for(;;){const k=await tapObj();if(k===target)break;m.textContent=wrong[k]||wrong.any||'不是這裡，再找找。'}hunt(false);FX.star()},
- async w(word,why){S.ink=await write(word,why,true);save()},i:(y,r,c,why)=>{want('ime',y+'|'+r);return ime(y,r,c,why)},
+ async w(word,why){S.ink=await write(word,why,true);save()},async i(y,r,c,why){want('ime',y+'|'+r);await ime(y,r,c,why);await next()},
  k(...a){learn(a)},e:face1,show:(...k)=>show(k.map(x=>x.length>1&&x[0]==='@'?'#cs-'+x[1]:'#pr-'+x).join()),hide:(...k)=>show(k.map(x=>x[0]==='@'?'#cs-'+x[1]:'#pr-'+x).join(),false),bg:scene,fx:k=>FX[k](),
  // 聽數字，按出來
  async d(q,id,num,after){const r=run,i=id&&P(id);clear();text(q);if(i){panel.append(heard(i));play(i)}let s='';const box=mk('div',{id:'jp',className:'raw',textContent:'｜'}),m=mk('p'),pad=mk('div',{className:'pad raw'});panel.append(box,m,pad);want('digits',num);const D1=num.replace(/\D/g,'');

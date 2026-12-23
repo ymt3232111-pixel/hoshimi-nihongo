@@ -97,7 +97,7 @@ nav{padding-top:calc(6px + env(safe-area-inset-top))!important}#panel{padding-bo
 {
 const n=+new URLSearchParams(location.search).get('n')||5,v=(READY[n]||[])[2]||1,f=String(n).padStart(3,'0');
 window.LESSON='ep'+n;
-['../lesson2/audio.js','../lesson3/audio3.js','../lesson4/audio4.js',`${f}a.js?v=${v}`,'../lesson2/scene.js','../lesson3/scene3.js','../lesson4/scene4.js','art.js','../lesson2/lines.js','../lesson3/lines3.js','../lesson4/lines4.js','data.js','words.js',`${f}.js?v=${v}`,'../lesson2/engine.js','../lesson2/words.js','../lesson2/wasure.js','../lesson2/kit.js','run.js'].forEach(src=>document.body.append(Object.assign(document.createElement('script'),{src,async:false})));
+['../lesson2/audio.js','../lesson3/audio3.js','../lesson4/audio4.js',`${f}a.js?v=${v}`,'../lesson2/scene.js','../lesson3/scene3.js','../lesson4/scene4.js','art.js','../lesson2/lines.js','../lesson3/lines3.js','../lesson4/lines4.js','readings.js','data.js','words.js',`${f}.js?v=${v}`,'../lesson2/engine.js','../lesson2/words.js','../lesson2/wasure.js','../lesson2/kit.js','run.js'].forEach(src=>document.body.append(Object.assign(document.createElement('script'),{src,async:false})));
 }
 </script>
 </body></html>
