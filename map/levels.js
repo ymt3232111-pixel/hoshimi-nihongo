@@ -319,4 +319,4 @@ AI 會做夢嗎|〜とは、〜というもの
 const READY={1:['lesson1/index.html','ame-conbini'],2:['lesson2/index.html','kakurenbo'],3:['lesson3/index.html','hoshimatsuri'],4:['lesson4/index.html','kieta-purin']};
 // 上線後改過的關卡，數字加一，手機才會重新下載
 const VER={10:2};
-for(let i=5;i<=10;i++)READY[i]=[`ep/index.html?n=${i}`,'ep'+i,VER[i]];
+for(let i=5;i<=20;i++)READY[i]=[`ep/index.html?n=${i}`,'ep'+i,VER[i]];
