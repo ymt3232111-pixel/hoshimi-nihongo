@@ -174,8 +174,8 @@ function sift(){live++;hush();const l=W.filter(o=>!S.w[o.i]&&o.n>(S.sift||0)),se
 function enough(){head('篩一遍',el('div',{className:'big s',textContent:'大概就是這裡了'}),P('後面的詞多半還沒學過，就從這附近開始練。'));cry('joy');m.append(btn('開始練',()=>start('mix'),'go'),row(btn('再篩一頁',sift),btn('回星空',home)))}
 // 劇情玩到第幾關：玩過的詞直接練，沒玩過的從認識開始
 function ask(){live++;hush();const first=S.at==null;top_.replaceChildren(el('div',{id:'bar'},el('b',{textContent:'ことば星',lang:'ja'})),el('div',{id:'q'},el('div',{className:'big s',textContent:'劇情課玩到第幾關了？'}),P('玩過的詞會直接拿來練，還沒遇過的詞會慢慢介紹。')),el('div',{id:'face',innerHTML:`<svg viewBox="-70 -140 160 150">${cat(0,0,1,'mochi')}</svg>`}));m.replaceChildren();
- const i=el('input',{id:'at',type:'number',min:0,max:310,inputMode:'numeric',value:S.at??4}),n=P(''),v=()=>Math.max(0,Math.min(310,+i.value|0)),d=()=>n.textContent=v()?`第 ${v()} 關　${names[v()-1]}`:'還沒開始玩';i.oninput=d;d();
- m.append(el('div',{className:'step'},btn('−',()=>{i.value=Math.max(0,v()-1);d()},''),i,btn('＋',()=>{i.value=Math.min(310,v()+1);d()},'')),n,btn(first?'開始':'好了',()=>{S.at=v();ch=null;save();home()},'go'),P('在多鄰國或別的地方學過？先把會的詞挑出來，就不用從頭練。'),row(btn('篩一遍我會的詞',()=>{S.at=v();S.sift=0;save();sift()})))}
+ const i=el('input',{id:'at',type:'number',min:0,max:Object.keys(READY).length,inputMode:'numeric',value:S.at??4}),n=P(''),v=()=>Math.max(0,Math.min(Object.keys(READY).length,+i.value|0)),d=()=>n.textContent=v()?`第 ${v()} 關　${names[v()-1]}`:'還沒開始玩';i.oninput=d;d();
+ m.append(el('div',{className:'step'},btn('−',()=>{i.value=Math.max(0,v()-1);d()},''),i,btn('＋',()=>{i.value=Math.min(Object.keys(READY).length,v()+1);d()},'')),n,btn(first?'開始':'好了',()=>{S.at=v();ch=null;save();home()},'go'),P('在多鄰國或別的地方學過？先把會的詞挑出來，就不用從頭練。'),row(btn('篩一遍我會的詞',()=>{S.at=v();S.sift=0;save();sift()})))}
 home();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(()=>{});
 }

@@ -26,7 +26,7 @@ const far=k=>{try{return(JSON.parse(localStorage.getItem(k)||'{}')||{}).far||0}c
 const st=n=>READY[n]?(far(READY[n][1])>=6?2:1):0;
 let n=0;const all=STAGES.flatMap(s=>s.c.flatMap(([,t])=>t.split('\n'))).length,ready=Object.keys(READY).length,done=Object.keys(READY).filter(k=>st(k)===2).length;
 const bar=mk('div',{className:'bar'},mk('i',{style:`width:${done?Math.max(2,done/all*100):0}%`}));
-m.append(mk('h1',{textContent:'進度表'}),mk('div',{className:'sum'},mk('div',{},mk('b',{textContent:done}),` / ${all} 關，到 N2`),bar,mk('span',{textContent:`現在可以玩 ${ready} 關，其他還在製作。`})),mk('div',{className:'key',innerHTML:'<span style="--c:#1b8f86">玩完了</span><span style="--c:#ffb39c">可以玩</span><span style="--c:#dfe8e4">製作中</span>'}));
+m.append(mk('h1',{textContent:'進度表'}),mk('div',{className:'sum'},mk('div',{},mk('b',{textContent:done}),` / ${all} 關，到 N1`),bar,mk('span',{textContent:`現在可以玩 ${ready} 關，其他還在製作。`})),mk('div',{className:'key',innerHTML:'<span style="--c:#1b8f86">玩完了</span><span style="--c:#ffb39c">可以玩</span><span style="--c:#dfe8e4">製作中</span>'}));
 let opened=false;
 STAGES.forEach(s=>{const a=n+1,sz=s.c.reduce((x,[,t])=>x+t.split('\n').length,0);m.append(mk('div',{className:'stage'},mk('strong',{textContent:s.n}),mk('h2',{textContent:s.t}),mk('span',{className:'s',textContent:`第 ${a} 到 ${a+sz-1} 關。走完約 ${s.w.toLocaleString()} 個單字、${s.k.toLocaleString()} 個漢字`})));
  s.c.forEach(([t,ls],ci)=>{const dots=mk('span',{className:'dots'}),ol=mk('ol',{}),L=ls.split('\n');let c=0;L.forEach(l=>{n++;const [name,g]=l.split('|'),q=st(n);if(q===2)c++;dots.append(mk('i',{className:['','r','d'][q]}));
