@@ -480,4 +480,4 @@ AI 寫的卡片|〜とは いえ、〜に すぎない
 const READY={1:['lesson1/index.html','ame-conbini'],2:['lesson2/index.html','kakurenbo'],3:['lesson3/index.html','hoshimatsuri'],4:['lesson4/index.html','kieta-purin']};
 // 上線後改過的關卡，數字加一，手機才會重新下載
 const VER={5:2,9:2,10:3,12:2,13:2,18:2,19:2,20:2,22:2,25:2,26:2,29:2,30:2,33:2,35:2,37:2,39:2,49:2,50:2,51:2,52:2,53:2,55:2,60:2,249:2};
-for(let i=5;i<=460;i++)READY[i]=[`ep/index.html?n=${i}`,'ep'+i,VER[i]];
+for(let i=5;i<=470;i++)READY[i]=[`ep/index.html?n=${i}`,'ep'+i,VER[i]];
