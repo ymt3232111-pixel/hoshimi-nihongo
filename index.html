@@ -32,6 +32,7 @@ if(cur)card(READY[cur][0],`第 ${cur} 關　${names[cur-1][0]}`,S(cur).at?`上�
 if(last)card(READY[last][0],`再玩一次　${names[last-1][0]}`,`第 ${last} 關，已經完成了`,'');
 card('map/index.html','進度表',`玩完 ${ids.filter(fin).length} 關，現在有 ${ids.length} 關可以玩，想玩哪關都從這裡進`,'w');
 card('lesson2/index.html#wasure','忘記的詞',w.length?`架上有 ${w.length} 個詞，今天可以找回 ${due} 個`:'上課時把詞點兩下，就會收到這裡','w');
+card('tango/index.html','ことば星　練單字','有空就來一個詞，隨時可以走','w');
 card('anime/index.html','看動畫','看 5 分鐘原音，聽到學過的詞就按','w');
 document.querySelector('#hi').textContent=cur===1&&!S(1).at?'星見町的雨夜，只有一家店亮著燈。':!cur?(due?'今天先把忘記的詞找回來吧。':'都玩完了，新的關卡準備中。'):'モチ在等你。';
 const alone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
